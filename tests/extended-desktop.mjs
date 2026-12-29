@@ -1,0 +1,25 @@
+import { _electron as electron } from 'playwright';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { mockAPI } from './mock-api.mjs';
+const root=path.resolve('test-results','extended-'+Date.now());await fs.mkdir(root,{recursive:true});const folder=path.join(root,'project');await fs.mkdir(folder);await fs.writeFile(path.join(folder,'README.md'),'Fixture project');
+const mock=await mockAPI();const env={...process.env,ATELIER_TEST_MODE:'1',ATELIER_TEST_DATA:path.join(root,'data'),ATELIER_TEST_FOLDER:folder,ATELIER_TEST_API:mock.url,ATELIER_TEST_KEY:'sk-ant-local-fixture'};delete env.ELECTRON_RUN_AS_NODE;
+let app,page;const results=[];const record=name=>{results.push({name,passed:true});console.log('PASS '+name);};
+const ipc=(action,payload={})=>page.evaluate(async({action,payload})=>window.atelier.invoke(action,payload),{action,payload});
+const poll=async(check,ms=25000)=>{const end=Date.now()+ms;while(Date.now()<end){const state=await ipc('state');if(await check(state))return state;await new Promise(r=>setTimeout(r,100));}throw new Error('Extended test timed out');};
+try{
+  app=await electron.launch({args:['.'],cwd:path.resolve('.'),env,timeout:30000});page=await app.firstWindow();await page.getByTestId('mode-chat').waitFor();
+  const session=await ipc('sessionCreate',{mode:'work'});await ipc('folderChoose',{id:session.id});await ipc('run',{id:session.id,prompt:'TEST_BROWSER',attachments:[]});
+  let count=0;
+  await poll(async state=>{for(const a of state.approvals){await ipc('approval',{id:a.id,allowed:true});count++;}return ['done','error'].includes(state.sessions.find(s=>s.id===session.id)?.status);});
+  const browserState=(await ipc('state')).sessions.find(s=>s.id===session.id);assert.equal(browserState.status,'done',browserState.error);assert.equal(count,3);assert.ok(browserState.messages.some(m=>m.tools?.some(t=>t.name==='browser_read'&&t.result.includes('Clicked'))));
+  const windows=app.windows();assert.equal(windows.length,2);const browser=windows.find(w=>w!==page);assert.equal(await browser.locator('input').inputValue(),'Atelier browser test');await browser.screenshot({path:path.join(root,'browser-real-window.png')});assert.ok(mock.requests.some(r=>r.messages.some(m=>Array.isArray(m.content)&&m.content.some(b=>b.type==='tool_result'&&Array.isArray(b.content)&&b.content.some(c=>c.type==='image')))));record('Isolated browser navigates, fills, clicks, reads and sends a real screenshot to the model');
+  const exportPath=path.join(root,'export.json');await app.evaluate(({dialog},p)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:p});},exportPath);await ipc('exportSession',{id:session.id,format:'json'});const exported=JSON.parse(await fs.readFile(exportPath,'utf8'));assert.equal(exported.session.id,session.id);
+  await app.evaluate(({dialog},p)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[p]});},exportPath);const imported=await ipc('importSession');assert.equal(imported.folder,'');assert.equal(imported.status,'idle');assert.notEqual(imported.id,session.id);record('Session export/import preserves conversation without restoring filesystem permissions');
+  const s=await ipc('sessionCreate',{mode:'chat'});await ipc('run',{id:s.id,prompt:'Analyze attachment',attachments:[{id:'fixture',name:'brief.txt',kind:'text',size:12,text:'Fixture attachment'}]});await poll(state=>state.sessions.find(x=>x.id===s.id)?.status==='done');assert.ok(mock.requests.at(-1).messages[0].content.some(b=>b.type==='text'&&b.text.includes('Fixture attachment')));record('Attachments reach the API as actual request content');
+  const schedule=await ipc('scheduleSave',{sessionId:s.id,prompt:'Scheduled fixture',cadence:'once',nextRun:Date.now()});await poll(state=>state.schedules.find(x=>x.id===schedule.id)?.lastRun>0&&state.schedules.find(x=>x.id===schedule.id)?.running===false,22000);const task=(await ipc('state')).schedules.find(x=>x.id===schedule.id);assert.equal(task.enabled,false);assert.ok((await ipc('state')).sessions.find(x=>x.id===s.id).messages.some(m=>m.text==='Scheduled fixture'));record('Scheduler runs a due task once and persists completion');
+  const settings=(await ipc('state')).settings;await ipc('settingsSave',{...settings,theme:'light'});await page.getByTestId('mode-work').click();await page.getByRole('button',{name:'Chọn thư mục để cùng bắt đầu',exact:false}).click();await page.screenshot({path:path.join(root,'work-home.png')});record('Work home renders with real selected folder');
+}catch(error){console.error(error);results.push({name:String(error),passed:false});process.exitCode=1;if(page)await page.screenshot({path:path.join(root,'FAILURE.png')}).catch(()=>{});}
+finally{if(app)await app.close();await mock.close();await fs.writeFile(path.join(root,'results.json'),JSON.stringify({results,api:'mock; browser, filesystem, subprocesses and scheduler real',root},null,2));console.log('Results: '+root);}
+process.exit(process.exitCode||0);

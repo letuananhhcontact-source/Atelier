@@ -1,0 +1,95 @@
+{
+  "name": "atelier-claude-workspace",
+  "version": "1.14.11",
+  "description": "A personal Windows workspace powered by the Claude API",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "author": "Atelier",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "start": "electron .",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test --test-concurrency=4 tests/core.test.mjs tests/model-capabilities.test.mjs tests/engine-capabilities.test.mjs tests/environment.test.mjs tests/quality.test.mjs tests/activity.test.mjs tests/chat-view.test.mjs tests/snowflake.test.mjs tests/snowflake-empty.test.mjs tests/snowflake-timeout.test.mjs tests/snowflake-recovery.test.mjs tests/sql-agent.test.mjs tests/gateway.test.mjs tests/runtime.test.mjs tests/documents.test.mjs tests/artifacts.test.mjs tests/usage.test.mjs tests/snowflake-profiles.test.mjs tests/attachments.test.mjs tests/attachment-tool.test.mjs tests/composer-features.test.mjs tests/databricks.test.mjs tests/context-window.test.mjs tests/model-catalog.test.mjs tests/chat-organization.test.mjs tests/databricks-recovery.test.mjs tests/free-apis.test.mjs",
+    "test:context": "node tests/context-desktop.mjs",
+    "test:desktop": "node tests/desktop.mjs",
+    "package": "npm run build && electron-builder --win dir --x64",
+    "test:extended": "node tests/extended-desktop.mjs",
+    "test:usage-desktop": "node tests/usage-desktop.mjs",
+    "test:usage-popover": "node tests/usage-popover-desktop.mjs",
+    "test:profiles": "node --test tests/snowflake-profiles.test.mjs",
+    "test:profiles-desktop": "node tests/snowflake-profiles-desktop.mjs",
+    "test:multi-usage": "node tests/multi-account-usage-desktop.mjs",
+    "test:preview": "node tests/preview-feedback-desktop.mjs",
+    "test:activity": "node tests/activity-desktop.mjs",
+    "test:capabilities": "node tests/capabilities-desktop.mjs",
+    "test:shortcuts": "node tests/shortcuts-desktop.mjs",
+    "test:attachments": "node tests/attachments-desktop.mjs",
+    "test:composer": "node tests/composer-menu-desktop.mjs",
+    "test:copy": "node tests/copy-desktop.mjs",
+    "test:all-models": "node tests/all-models-desktop.mjs",
+    "test:organization": "node tests/organization-desktop.mjs",
+    "test:chat-drag": "node tests/chat-drag-desktop.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.4.0",
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "ajv": "^8.20.0",
+    "docx": "9.15.2",
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.1",
+    "mammoth": "^1.12.0",
+    "pptxgenjs": "^4.0.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/lora": "^5.3.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0",
+    "playwright": "^1.58.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "typescript": "^5.9.3",
+    "vite": "8.3.5"
+  },
+  "build": {
+    "appId": "local.atelier.workspace",
+    "productName": "Atelier",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "assets/atelier.ico"
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "assets/atelier.ico",
+      "signExecutable": false
+    },
+    "asarUnpack": [
+      "node_modules/**/*"
+    ]
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.0.4"
+    },
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
+  }
+}

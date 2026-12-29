@@ -1,0 +1,5 @@
+.api-account-manager{margin:20px 0 26px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--glass-well)}
+.api-account-manager h4{margin:0 0 8px;font-size:14px}.api-account-manager>p{font-size:12px;line-height:1.7;color:var(--muted);margin:6px 0 12px}
+.api-account-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}.api-account-row+.api-account-row{border-top:1px solid var(--line)}
+.api-account-row>span{min-width:0}.api-account-row strong{display:block;font-size:12px;font-weight:600;overflow-wrap:anywhere}.api-account-row small{display:block;margin-top:5px;font-size:11px;color:var(--muted)}
+.api-account-row .api-account-delete{display:flex;align-items:center;gap:6px;flex:none;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:#d77583;font:inherit;font-size:12px;box-shadow:none;cursor:pointer}.api-account-delete:hover{background:#dc566518}.api-account-delete:disabled{opacity:.45;cursor:wait}.api-account-delete:focus-visible{outline:2px solid currentColor;outline-offset:2px}

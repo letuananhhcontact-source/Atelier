@@ -1,0 +1,18 @@
+.usage-accounts-heading { margin-bottom: 22px; }
+.usage-accounts-heading h3 { display: flex; align-items: center; gap: 10px; }
+.usage-accounts-heading h3 > span { border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 9px; font-size: 13px; color: var(--muted); }
+.usage-accounts-heading p { color: var(--muted); font-size: 13px; }
+.usage-accounts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; gap: 22px; }
+.usage-accounts-grid > .usage-panel { padding: 20px; border: 1px solid var(--line-strong); border-radius: 20px; background: var(--glass-well); min-width: 0; }
+.usage-accounts-grid .usage-panel-header { align-items: flex-start; flex-wrap: wrap; }
+.usage-accounts-grid .usage-panel-header h3 { font-size: 19px; overflow-wrap: anywhere; }
+.usage-accounts-grid .usage-metric-grid { grid-template-columns: 1fr; }
+.usage-accounts-grid .usage-metric + .usage-metric { border-left: 0; border-top: 1px solid var(--line); }
+.usage-accounts-grid .usage-balance { padding: 16px; }
+.usage-accounts-grid .usage-balance-amount { font-size: 27px; }
+.usage-accounts-grid .usage-missing .usage-balance-amount { font-size: 16px; }
+.usage-accounts-grid .usage-provenance > code { font-size: 10px; }
+.usage-popover-account { display: block; color: var(--text, #f1f5f9); font-size: 11.5px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.usage-accounts-grid .usage-load-status { min-height: 54px; align-content: center; }
+.usage-accounts-grid .usage-notes, .usage-accounts-grid .usage-notes ul { min-width: 0; overflow-wrap: anywhere; }

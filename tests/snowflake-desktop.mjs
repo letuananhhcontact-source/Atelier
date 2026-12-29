@@ -1,0 +1,51 @@
+import {_electron as electron} from 'playwright';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {mockSQL} from './mock-snowflake.mjs';
+
+const root=path.resolve('test-results','snowflake-desktop-'+Date.now());await fs.mkdir(root,{recursive:true});
+const mock=await mockSQL({pending:true,agent:true});
+const key='MOCK_SNOWFLAKE_PAT_UI_TEST_123456';
+const host='https://example-account.snowflakecomputing.com';
+const folder=path.join(root,'project');await fs.mkdir(folder);
+const env={...process.env,ATELIER_TEST_MODE:'1',ATELIER_TEST_DATA:path.join(root,'data'),ATELIER_TEST_FOLDER:folder,ATELIER_TEST_API:mock.url};delete env.ELECTRON_RUN_AS_NODE;
+let app,page;const results=[],errors=[];
+const record=name=>{results.push({name,passed:true});console.log('PASS '+name);};
+const ipc=(action,payload={})=>page.evaluate(({action,payload})=>window.atelier.invoke(action,payload),{action,payload});
+const waitForState=async predicate=>{const deadline=Date.now()+20000;while(Date.now()<deadline){const state=await ipc('state');if(predicate(state))return state;await new Promise(r=>setTimeout(r,100));}throw new Error('Desktop state did not settle.');};
+const launch=async()=>{app=await electron.launch({args:['.'],cwd:path.resolve('.'),env,timeout:30000});page=await app.firstWindow();await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];w.webContents.setBackgroundThrottling(false);w.setIgnoreMouseEvents(true);w.setFocusable(false);});page.on('pageerror',e=>errors.push(e.message));await page.getByTestId('mode-chat').waitFor();};
+try{
+  await launch();await ipc('keySave',{key:'sk-ant-preserved-ui-test'});
+  const original=await fs.readFile(path.join(root,'data','api-key.enc'));
+  await page.getByRole('button',{name:'Không gian cá nhân',exact:false}).click();
+  await page.getByTestId('provider').selectOption('snowflake');
+  await page.getByTestId('snowflake-host').fill(host);
+  await page.getByTestId('api-key').fill(key);
+  await page.getByRole('button',{name:'Lưu & kiểm tra',exact:true}).click();
+  await page.getByRole('status').filter({hasText:'Claude đã phản hồi qua SQL API'}).waitFor();
+  let state=await ipc('state');assert.equal(state.settings.provider,'snowflake');assert.equal(state.hasKey,true);assert.equal(state.settings.snowflakeTransport,'auto');
+  assert.ok(!JSON.stringify(state).includes(key));assert.ok(!(await fs.readFile(path.join(root,'data','snowflake-pat.enc'))).toString().includes(key));assert.ok(!(await fs.readFile(path.join(root,'data','workspace.json'),'utf8')).includes(key));assert.deepEqual(await fs.readFile(path.join(root,'data','api-key.enc')),original);
+  record('Snowflake form accepts PAT, tests inference and encrypts separately from Anthropic');
+  await page.screenshot({path:path.join(root,'01-snowflake-settings.png')});
+  await page.getByRole('button',{name:'Model & suy nghĩ',exact:false}).click();assert.ok(await page.locator('select').filter({has:page.locator('option[value="xhigh"]')}).first().isEnabled());record('Snowflake effort control is enabled with honest prompt-steering explanation');
+  await page.getByRole('button',{name:'Đóng',exact:true}).last().click();
+  await page.getByTestId('composer').fill('Hello Snowflake from UI');await page.getByRole('button',{name:'Gửi yêu cầu',exact:true}).click();
+  await waitForState(state=>state.sessions.some(s=>s.status==='done'&&s.messages.at(-1)?.text.includes('SQL_MOCK_OK')));
+  state=await ipc('state');assert.equal(state.sessions[0].usage.output,20);assert.equal(state.sessions[0].provider,'snowflake');
+  record('Actual desktop UI sends SQL chat, polls result and displays returned text');
+  await page.screenshot({path:path.join(root,'02-snowflake-chat.png')});
+  const layout=await page.evaluate(()=>{const container=document.querySelector('.messages'),p=document.createElement('p');p.textContent='Long conversation regression. '.repeat(12000);container.append(p);p.scrollIntoView({block:'end'});const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return{top:r.top,bottom:r.bottom};};return{topbar:rect('.topbar'),composer:rect('.composer-region'),height:innerHeight,scrollHeight:container.scrollHeight,clientHeight:container.clientHeight};});
+  assert.ok(layout.topbar.top>=0&&layout.composer.bottom<=layout.height&&layout.scrollHeight>layout.clientHeight);await page.getByTestId('composer').fill('Draft remains editable after long output');assert.equal(await page.getByTestId('composer').inputValue(),'Draft remains editable after long output');record('Long conversations scroll inside the message list; navigation and composer remain visible and editable');await page.reload();await page.getByTestId('mode-chat').waitFor();
+  await page.getByRole('button',{name:'Cuộc trò chuyện mới',exact:false}).first().click();await page.getByTestId('mode-work').click();await page.getByRole('button',{name:'Chọn thư mục để cùng bắt đầu',exact:false}).click();await page.getByTestId('composer').fill('TEST_WRITE');await page.getByRole('button',{name:'Gửi yêu cầu',exact:true}).click();await page.getByRole('dialog',{name:'Atelier cần bạn duyệt'}).waitFor();await assert.rejects(fs.access(path.join(folder,'sql-note.txt')));await page.getByRole('button',{name:'Cho phép',exact:true}).click();await waitForState(state=>state.sessions.some(s=>s.mode==='work'&&s.status==='done'));assert.match(await fs.readFile(path.join(folder,'sql-note.txt'),'utf8'),/SQL agent/);assert.equal((await ipc('state')).settings.snowflakeTransport,'auto');record('Chat to Work needs no settings change; SQL tool waits for approval and writes a real file');
+  await page.getByRole('button',{name:'Cuộc trò chuyện mới',exact:false}).first().click();await page.getByTestId('mode-code').click();await page.getByRole('button',{name:'Chọn thư mục để cùng bắt đầu',exact:false}).click();await page.getByTestId('composer').fill('TEST_COMMAND');await page.getByRole('button',{name:'Gửi yêu cầu',exact:true}).click();await page.getByRole('dialog',{name:'Atelier cần bạn duyệt'}).waitFor();await page.getByRole('button',{name:'Cho phép',exact:true}).click();await waitForState(state=>state.sessions.some(s=>s.mode==='code'&&s.status==='done'));assert.ok((await ipc('state')).sessions.some(s=>s.mode==='code'&&s.messages.some(m=>m.tools?.some(t=>t.result?.includes('SQL_AGENT_COMMAND_OK')))));assert.equal((await ipc('state')).settings.snowflakeTransport,'auto');record('Work to Code needs no settings change; approved PowerShell returns actual output');
+  state=await ipc('state');
+  const settings={...state.settings};
+  await ipc('settingsSave',{...settings,snowflakeHost:'https://different-account.snowflakecomputing.com'});assert.equal((await ipc('state')).hasKey,false);record('Changing Account URL cannot reuse PAT for another host');
+  await ipc('settingsSave',{...settings,provider:'anthropic'});assert.equal((await ipc('state')).hasKey,true);assert.deepEqual(await fs.readFile(path.join(root,'data','api-key.enc')),original);record('Anthropic credentials survive switching providers');
+  await ipc('settingsSave',settings);assert.equal((await ipc('state')).hasKey,true);
+  await app.close();app=null;await launch();state=await ipc('state');assert.equal(state.settings.provider,'snowflake');assert.equal(state.hasKey,true);assert.ok(state.sessions.some(s=>s.messages.at(-1)?.text.includes('SQL_MOCK_OK')));record('Restart retains encrypted Snowflake PAT, account config and history');
+  assert.deepEqual(errors,[]);record('No renderer errors');
+}catch(error){console.error(error);results.push({name:String(error),passed:false});process.exitCode=1;if(page)await page.screenshot({path:path.join(root,'FAILURE.png')}).catch(()=>{});}
+finally{if(app)await app.close();await mock.close();await fs.writeFile(path.join(root,'results.json'),JSON.stringify({results,errors,root,api:'Local mock SQL API. No real PAT or Snowflake credit used.'},null,2));console.log(root);}
+process.exit(process.exitCode||0);

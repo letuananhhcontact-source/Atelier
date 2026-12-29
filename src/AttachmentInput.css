@@ -1,0 +1,16 @@
+.attachments-tray { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 18px 0; max-height: 280px; overflow: auto; }
+.attachment-card { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 12px 30px 12px 12px; border: 1px solid var(--line); background: var(--glass-well); border-radius: 14px; min-width: 220px; max-width: 360px; color: var(--text); }
+.attachment-card > img { width: 64px; height: 64px; object-fit: contain; border-radius: 7px; background: #fff; }
+.attachment-card > svg { flex-shrink: 0; color: var(--accent); margin-top: 4px; }
+.attachment-details { min-width: 0; font-size: 12px; }
+.attachment-details strong { display: block; max-width: 205px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment-details small, .attachment-state { display: block; font-size: 11px; line-height: 1.6; color: var(--muted); }
+.attachment-state.stored { color: var(--accent); }
+.attachment-details button { padding: 3px 0; background: none; border: 0; color: var(--accent); font-size: 11px; }
+.attachment-details details { font-size: 11px; color: var(--muted); }
+.attachment-details details p { white-space: normal; overflow-wrap: anywhere; max-width: 260px; }
+.attachment-remove { position: absolute; right: 6px; top: 6px; padding: 4px; background: none; border: 0; color: var(--muted); }
+.attachment-progress { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 7px 22px; }
+.attachment-progress svg { width: 16px; height: 16px; }
+.attachment-recording { color: #dc5454 !important; }
+.attachment-recording-dot { width: 8px; height: 8px; border-radius: 50%; background: #dc5454; }

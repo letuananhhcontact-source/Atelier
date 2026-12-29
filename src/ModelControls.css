@@ -1,0 +1,14 @@
+.effort-control{display:flex;align-items:center;gap:6px;min-width:0;font-size:10px;color:var(--muted)}
+.effort-control>span{white-space:nowrap}.composer-controls .effort-control select{max-width:94px}
+.model-capability-status{font-size:11px;line-height:1.6;color:var(--muted);margin:8px 6px 0;min-width:0}
+.model-capability-status>summary{display:flex;flex-wrap:wrap;gap:4px 15px;cursor:pointer;list-style:none}.model-capability-status>summary::-webkit-details-marker{display:none}
+.model-capability-status>summary::before{content:'⌄';color:var(--muted);font-size:12px}.model-capability-status[open]>summary::before{content:'⌃'}
+.capability-details{margin-top:8px;padding:10px 12px;background:var(--glass-well);border:1px solid var(--line);border-radius:12px;max-height:240px;overflow:auto}
+.capability-details>p{font-size:11px;margin:0 0 9px;line-height:1.65}.capability-details dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.capability-details dl>div{min-width:0}.capability-details dt{font-size:10px;color:var(--muted)}.capability-details dd{font-size:11px;color:var(--text);margin:2px 0 0;overflow-wrap:anywhere}
+.model-settings-controls{display:flex;flex-direction:column;gap:12px}.model-settings-controls .settings-effort{align-items:stretch;flex-direction:column;gap:8px;font-size:13px}.model-settings-controls .settings-effort>span{color:var(--text)}
+.token-control{display:flex;gap:8px;align-items:stretch}.token-control>select{min-width:0;flex:1}.token-control>button{white-space:nowrap}.model-settings-controls>.model-capability-status{margin:0}
+@media(max-width:1050px){.composer-controls .effort-control>span{display:none}.capability-details dl{grid-template-columns:1fr}}
+/* Keep the capability summary and composer visible on shorter laptop windows. */
+.empty-conversation>.welcome{min-height:0;overflow-y:auto;flex-shrink:1;scrollbar-width:thin}
+.composer-region>.model-capability-status{position:relative}
+.composer-region>.model-capability-status>.capability-details{position:absolute;bottom:calc(100% + 7px);left:0;right:0;z-index:12;background:var(--bg);box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:min(260px,40vh)}

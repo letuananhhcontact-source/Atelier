@@ -1,0 +1,25 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {buildModelCatalog,selectCatalogModel,selectionKey,modelsFromResponse,refreshCatalogConnection} from '../electron/model-catalog.mjs';
+const settings={provider:'databricks',databricksHost:'https://dbc-fixture.cloud.databricks.com',snowflakeHost:'https://a-b.snowflakecomputing.com',snowflakeProfileId:'a',model:'databricks-gpt-oss-120b'};
+const profiles=[{id:'a',name:'Account A',snowflakeHost:'https://a-b.snowflakecomputing.com',snowflakeTransport:'sql',snowflakeRole:'PUBLIC',snowflakeWarehouse:'WH'},{id:'b',name:'Account B',snowflakeHost:'https://c-d.snowflakecomputing.com',snowflakeTransport:'native'}];
+const build=(extra={})=>buildModelCatalog({settings,profiles,keyFor:()=>true,...extra});
+test('Catalog contains the built-in platforms and both Snowflake accounts with unique keys',()=>{
+ const {connections,catalog}=build({keyFor:c=>!['nvidia','alibaba'].includes(c.provider)});
+ assert.equal(connections.length,6);
+ assert.equal(new Set(catalog.map(m=>m.key)).size,catalog.length);
+ assert.deepEqual(new Set(catalog.map(m=>m.provider)),new Set(['anthropic','snowflake','databricks','nvidia','alibaba']));
+ assert.equal(catalog.filter(m=>m.provider==='databricks').length,8);
+ assert.equal(catalog.filter(m=>m.id==='claude-opus-5-5').length,3);
+ const nvidia=catalog.filter(m=>m.provider==='nvidia');
+ assert.deepEqual(nvidia.map(m=>m.id),['moonshotai/kimi-k3.1-pro']);
+ assert.ok(nvidia[0].disabledReason);
+ const alibaba=catalog.filter(m=>m.provider==='alibaba');
+ assert.deepEqual(alibaba.map(m=>m.id),['qwen3.7-max']);
+ assert.ok(alibaba[0].disabledReason);
+ assert.ok(!JSON.stringify(catalog).includes('token'));
+});
+test('Changing one chat model atomically binds the matching account and preserves history and other chats',()=>{const all=build(),session={provider:'databricks',model:settings.model,databricksHost:settings.databricksHost,messages:[{role:'user',text:'Keep me'}],apiMessages:[{role:'user',content:'Keep me'}],folder:'D:/Project',usage:{input:42,output:7}},state={settings:{...settings}};const before=structuredClone(session);selectCatalogModel({state,...all,key:selectionKey('snowflake:a','claude-opus-5-5'),session});assert.equal(session.provider,'snowflake');assert.equal(session.snowflakeProfileId,'a');assert.equal(session.snowflakeHost,profiles[0].snowflakeHost);for(const k of ['messages','apiMessages','folder','usage'])assert.deepEqual(session[k],before[k]);assert.deepEqual(state.settings,settings);selectCatalogModel({state,...all,key:selectionKey('databricks:'+settings.databricksHost,'databricks-gpt-oss-20b'),session});assert.equal(session.provider,'databricks');assert.equal(session.snowflakeProfileId,undefined);assert.equal(session.model,'databricks-gpt-oss-20b');});
+test('Missing keys, unknown keys and pending SQL cannot silently change routing',()=>{const all=build({keyFor:c=>c.provider!=='anthropic'}),state={settings:{...settings}};assert.throws(()=>selectCatalogModel({state,...all,key:selectionKey('anthropic','claude-opus-5-5')}),/API key/);assert.throws(()=>selectCatalogModel({state,...all,key:'evil'}),/danh sách/);const session={...settings,sqlPending:{requestId:'saved'},apiMessages:[]};assert.throws(()=>selectCatalogModel({state,...all,key:all.catalog.find(m=>m.provider==='snowflake').key,session}),/truy vấn/);assert.equal(session.provider,'databricks');});
+test('Native image history is retained and incompatible Databricks selection is rejected before mutation',()=>{const all=build(),session={provider:'anthropic',model:'claude-opus-5-5',apiMessages:[{role:'user',content:[{type:'image',source:{data:'AAAA'}}]}]};const before=structuredClone(session);assert.throws(()=>selectCatalogModel({state:{settings},...all,key:all.catalog.find(m=>m.provider==='databricks').key,session}),/ảnh\/PDF/);assert.deepEqual(session,before);});
+test('Provider refresh parses chat models, excludes embeddings and keeps each cache separate',()=>{const rows=modelsFromResponse('databricks',{endpoints:[{name:'databricks-gpt-oss-120b',task:'llm/v1/chat'},{name:'databricks-bge-large-en',task:'llm/v1/embeddings'},{name:'not-llm',task:'model-serving-task'},{name:'my-chat',task:'llm/v1/chat'}]});assert.deepEqual(rows.map(m=>m.id),['databricks-gpt-oss-120b','my-chat']);const all=build({cache:{['databricks:'+settings.databricksHost]:{models:rows,source:'api'}}});assert.equal(all.catalog.filter(m=>m.provider==='databricks').length,2);assert.ok(all.catalog.some(m=>m.provider==='snowflake'&&m.id==='claude-opus-5-5'));});
+test('Discovery is a bounded GET to the selected platform with no inference or redirect',async()=>{let call;const connection=build().connections.find(c=>c.provider==='databricks');const result=await refreshCatalogConnection(connection,'FIXTURE_TOKEN',{fetcher:async(url,init)=>{call={url,init};return new Response(JSON.stringify({endpoints:[{name:'databricks-gpt-oss-120b',task:'llm/v1/chat'}]}));}});assert.equal(call.url,settings.databricksHost+'/api/2.0/serving-endpoints');assert.equal(call.init.method,'GET');assert.equal(call.init.redirect,'error');assert.equal(result.length,1);});
