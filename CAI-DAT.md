@@ -4,8 +4,8 @@
 
 ## Chạy từ bản phát hành
 
-1. Đăng nhập GitHub bằng tài khoản có quyền truy cập và mở [bản phát hành 1.14.11](https://github.com/letuananhhcontact-source/Atelier/releases/tag/v1.14.11).
-2. Tải **Atelier-1.14.11-Windows-x64.zip** trong mục Assets. Hai mục Source code là mã nguồn. Gói ứng dụng chưa được ký số. Kiểm tra nguồn tải và đối chiếu SHA-256 với ghi chú phát hành trước khi mở. Trong PowerShell tại thư mục chứa tệp, chạy `Get-FileHash .\Atelier-1.14.11-Windows-x64.zip -Algorithm SHA256`.
+1. Mở [bản phát hành 1.14.11](https://github.com/letuananhhcontact-source/Atelier/releases/tag/v1.14.11). Bạn có thể tải ứng dụng mà không cần đăng nhập GitHub.
+2. Tải [Atelier-1.14.11-Windows-x64.zip](https://github.com/letuananhhcontact-source/Atelier/releases/download/v1.14.11/Atelier-1.14.11-Windows-x64.zip) trong mục Assets. Hai mục Source code là mã nguồn. Gói ứng dụng chưa được ký số. Kiểm tra nguồn tải và đối chiếu SHA-256 với ghi chú phát hành trước khi mở. Trong PowerShell tại thư mục chứa tệp, chạy `Get-FileHash .\Atelier-1.14.11-Windows-x64.zip -Algorithm SHA256`.
 3. Giải nén toàn bộ vào một thư mục riêng. Giữ `Atelier.exe`, `resources`, `locales` và các DLL cùng nhau. Nếu đã có Atelier, sao lưu dữ liệu rồi thoát hẳn bản đang chạy từ khay hệ thống trước khi dùng bản khác. Các bản có thể dùng chung hồ sơ người dùng.
 4. Mở **Atelier.exe**. Chọn biểu tượng bánh răng, vào **Tự động & quyền**, kiểm tra quyền ghi tệp, tự khởi động, chạy nền và thư mục làm việc. Với hồ sơ mới, thư mục mặc định nằm trong **Documents → Atelier → Workspace**. Bạn có thể chọn thư mục khác.
 5. Vào **Kết nối**, thiết lập một dịch vụ hoặc chọn mô hình cục bộ đã cài. Thử bằng câu hỏi ngắn, sau đó thử [tạo bảng chấm công](README.md#thử-tạo-bảng-chấm-công) với dữ liệu mẫu.
@@ -70,7 +70,7 @@ Nếu cần Claude Code, thiết lập Snowflake trước, kiểm tra PAT rồi 
 
 ## Dựng lại từ mã nguồn
 
-Môi trường đã dùng để dựng là Windows x64, Node.js 24.14.0 và npm 11.14.1. Mở PowerShell trong thư mục cha dự kiến. Nếu kho riêng tư, hãy xác thực GitHub trước.
+Môi trường đã dùng để dựng là Windows x64, Node.js 24.14.0 và npm 11.14.1. Mở PowerShell trong thư mục cha dự kiến.
 
 ```powershell
 git clone https://github.com/letuananhhcontact-source/Atelier.git

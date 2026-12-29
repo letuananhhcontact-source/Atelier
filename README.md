@@ -8,7 +8,7 @@ Phiên bản 1.14.11 · Windows x64 · Giao diện tiếng Việt
 
 Bạn có một bảng doanh số và cần trình bày kết quả trong cuộc họp sáng mai? Đính kèm bảng vào **Chat** để tìm những con số cần chú ý. Chuyển sang **Work** để tạo báo cáo và slide. Nếu cần một trang tổng hợp để lọc số liệu theo tháng, chuyển sang **Code** và xem thử ngay trong ứng dụng. Cả ba chế độ dùng chung cuộc trò chuyện, nên bạn có thể tiếp tục từ những yêu cầu đã thống nhất.
 
-[Tải bản Windows x64](https://github.com/letuananhhcontact-source/Atelier/releases/tag/v1.14.11) · [Hướng dẫn sử dụng](HUONG-DAN.md) · [Cài đặt và cấu hình](CAI-DAT.md) · [Bắt đầu với một ví dụ](#thử-tạo-bảng-chấm-công)
+[Tải bản Windows x64](https://github.com/letuananhhcontact-source/Atelier/releases/download/v1.14.11/Atelier-1.14.11-Windows-x64.zip) · [Hướng dẫn sử dụng](HUONG-DAN.md) · [Cài đặt và cấu hình](CAI-DAT.md) · [Bắt đầu với một ví dụ](#thử-tạo-bảng-chấm-công)
 
 ![Cửa sổ Chat của Atelier với một yêu cầu mẫu trước khi gửi](assets/atelier-chat.png)
 
